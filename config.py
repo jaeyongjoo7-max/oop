@@ -144,6 +144,16 @@ BG_IMAGE = "assets/images/ui/bg_campus.png"        # 네이비 캠퍼스 (단풍
 LOGO_IMAGE = "assets/images/ui/logo.png"           # 외대마블 로고 (메인·판 공용, 크기만 다름)
 DECO_PAWNS_IMAGE = "assets/images/ui/deco_pawns.png"
 DECO_DICE_IMAGE = "assets/images/ui/deco_dice.png"
+
+# 소리
+SOUND_DIR = "assets/sounds"
+BGM_TITLE = "assets/sounds/bgm_title.ogg"      # 메인·게임 준비·게임 방법
+BGM_GAME = "assets/sounds/bgm_game.ogg"        # 판 위
+BGM_VOLUME = 0.5
+SFX_VOLUME = 1.0
+DICE_VOICE_DELAY = 400         # 주사위가 멈춘 뒤 숫자를 말하기까지 쉬는 시간 (ms)
+DOUBLE_VOICE_GAP = 100         # 숫자를 말한 뒤 "더블!"까지 쉬는 시간 (ms)
+
 LOGO_POS = (375, 62)           # 메인 로고 왼쪽 위
 DECO_PAWNS_POS = (37, 586)     # 좌하단 빨강·파랑 말
 DECO_DICE_POS = (882, 581)     # 우하단 주사위

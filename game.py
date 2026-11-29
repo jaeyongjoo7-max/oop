@@ -8,6 +8,7 @@ from board import Board
 from cards import CardDeck, CardPopup
 from player import HumanPlayer, AIPlayer
 from dice import DiceSet
+from sound import SoundManager
 from ui import RollGauge, MessageLog, PlayerInfo, draw_background, draw_pawn, draw_text, get_font
 
 
@@ -21,6 +22,7 @@ class Game:
 
         # 판이 바뀌어도 그대로 다시 쓰는 부품 (컴포지션)
         self.dice = DiceSet()                                  # B
+        self.sound = SoundManager()                            # 배경음·주사위 목소리
         self.gauge = RollGauge(config.GAUGE_CENTER, config.ROLL_BUTTON_CENTER)
         self.win_conditions = [BankruptcyWin(), TurnLimitWin()]   # 새 조건은 여기에 객체 하나만 추가
 
@@ -64,6 +66,8 @@ class Game:
     # ---------- 다른 객체가 부르는 메서드 ----------
     def change_state(self, new_state):
         self.state = new_state
+        # 판이 있으면 게임 배경음, 없으면(메인·게임 준비) 타이틀 배경음
+        self.sound.play_bgm(config.BGM_GAME if self.players else config.BGM_TITLE)
 
     def log(self, msg):
         self.message_log.add(msg)      # 화면 오른쪽 아래 말풍선
@@ -127,6 +131,7 @@ class Game:
             for event in pygame.event.get():       # 이벤트 수집
                 self.handle_event(event)
             self.state.update(dt)
+            self.sound.update(dt)                  # 기다리던 소리가 있으면 때가 되면 튼다
             self.draw()
         pygame.quit()
 

@@ -66,6 +66,7 @@ class MovingState(GameState):          # 주사위가 구르고 말이 한 칸�
             dice.update(dt)
             if dice.is_rolling:        # 아직 구르는 중이면 기다린다
                 return
+            self.game.sound.play_dice(dice.total, dice.is_double)   # 조금 뒤에 "7!" (더블이면 "더블!"도)
             double = " 더블!" if dice.is_double else ""
             self.game.log(f"{p.name}: {dice.total} 나옴{double}")
             self.steps_left = dice.total
