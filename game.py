@@ -159,7 +159,7 @@ class Game:
     def _draw_pawns(self):
         """말을 칸 아래쪽에 그린다 (1P 왼쪽, 2P 오른쪽)."""
         for i, p in enumerate(self.players):
-            draw_pawn(self.screen, p.color, self.board.pawn_pos(p.position, i), 24)
+            draw_pawn(self.screen, p.color, self.board.pawn_pos(p.position, i), 22)
 
     def _draw_turn_count(self):
         now = min(self.turns.count + 1, self.turns.max_turns)

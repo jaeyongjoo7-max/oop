@@ -94,7 +94,7 @@ class Board:
         말을 그리는 곳(Game, board_demo)이 모두 이걸 쓴다."""
         rect = self.tile_rect(index)
         x = rect.centerx - 18 + slot * 24       # 두 말이 가운데에 나란히 (오른쪽 끝은 주인 깃발 자리)
-        return x, rect.bottom - 8
+        return x, rect.bottom - 4
 
     def tile_at(self, pos):
         """화면 좌표 → 그 자리의 칸 (없으면 None). 칸을 클릭할 때 쓸 수 있다."""

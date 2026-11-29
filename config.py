@@ -28,6 +28,10 @@ MAX_TURNS = 40            # 턴 다 씀 판정 기준 (1턴 = 한 사람의 차�
 
 # 연출 시간 (ms)
 MOVE_TIME = 1000          # 임시: 이동 상태가 유지되는 시간
+# AI 속도 (11/29: AI 차례가 너무 빨리 지나가서 쉬는 시간을 둠. 더 느리게 하려면 숫자를 키운다)
+QUICK_ROLL_DELAY = 800    # AI가 굴리기 전에 기다리는 시간 (누구 차례인지 보이게)
+QUICK_ANSWER_SHOW = 1200  # AI가 팝업에서 고른 답을 보여 주는 시간
+LAND_PAUSE = 600          # 칸에 도착한 뒤 턴을 넘기기 전에 멈추는 시간 (모든 플레이어)
 STEP_TIME = 150           # 말이 한 칸 이동하는 데 걸리는 시간
 
 # 판 크기와 위치 (판 640x640을 화면 가운데에)
@@ -84,7 +88,7 @@ CARD_PLACEHOLDER_TEXT = (60, 40, 10)
 
 # 구매 표시
 OWNER_TINT_ALPHA = 45      # 주인 색으로 칸을 옅게 칠하는 정도 (0~255)
-FLASH_MS = 900             # 사거나 지었을 때 반짝이는 시간 (ms)
+FLASH_MS = 1400            # 사거나 인수했을 때 칸이 반짝이는 시간 (ms)
 
 # 판 배치 표: 0번 = 정문, 진행 방향(정문에서 왼쪽) 순서
 BOARD_LAYOUT = [
@@ -115,7 +119,7 @@ AI_SAFE_MONEY = 300          # AI는 사고 나서 이만큼은 남아야 산다
 
 # 주사위 (시안 크기)
 DIE_SIZE = 70
-DIE_GAP = 20                 # 주사위 두 개 사이 간격
+DIE_GAP = 84                 # 주사위 두 개 사이 간격 (가운데에 합 동그라미가 들어감)
 DIE_RADIUS = 16              # 모서리 둥글기
 DIE_PADDING = 11             # 테두리 안쪽 여백
 DIE_SHADOW = 6               # 아래 그림자 두께
@@ -123,6 +127,8 @@ PIP_RADIUS = 6               # 눈(점) 반지름
 DIE_COLOR = (255, 246, 230)  # 주사위 몸통 (아이보리)
 DICE_ROLL_TIME = 800         # 굴러가는 연출 시간 (ms)
 DICE_FLIP_TIME = 70          # 굴러가는 동안 눈이 바뀌는 간격 (ms)
+TOTAL_RADIUS = 30            # 주사위 사이 합 동그라미 크기
+TOTAL_POP_TIME = 200         # 합이 톡 튀어나오는 시간 (ms)
 
 # 게이지 굴리기 (시안: 작은 수 2–6 · 중간 5–9 · 큰 수 8–12)
 GAUGE_ZONES = [(2, 6), (5, 9), (8, 12)]
@@ -181,13 +187,14 @@ PANEL_HEIGHT = 152
 P1_PANEL_POS = (22, 578)           # 왼쪽 아래
 P2_PANEL_POS = (888, 30)           # 오른쪽 위
 LOG_RECT = (888, 674, 190, 54)     # 진행 기록 상자 (아래쪽 기준, 줄이 늘면 위로 커짐)
-LOG_COUNT = 3                      # 보여 줄 기록 수
+LOG_COUNT = 4                      # 보여 줄 기록 수
 DICE_CENTER = (550, 352)
 GAUGE_CENTER = (550, 420)
 GAUGE_WIDTH = 328
 GAUGE_HEIGHT = 34
 ROLL_BUTTON_CENTER = (551, 487)
 ROLL_BUTTON_SIZE = (270, 58)
+DISABLED_SHADE = (16, 40, 72, 150)  # 내 차례가 아닐 때 굴리기 버튼·게이지를 흐리게
 BUTTON_SHADOW = 6
 TURN_PILL_RECT = (492, 538, 116, 28)   # 판 가운데 아래 "턴 3 / 40"
 
