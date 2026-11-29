@@ -171,12 +171,14 @@ class PropertyTile(Tile):
         if next_level is None:
             game.log(f"{self.name}: 통행료 최대 ({self.toll:,}원)")
             return
+        old_toll = self.toll
         self.toll_level = next_level
-        self._start_flash(f"{self.toll:,}원!")
         if self.toll_level.can_be_acquired():
-            game.log(f"{self.name}: 통행료 {self.toll:,}원으로!")
+            self._start_flash(f"{self.toll_level.level}단계!")
+            game.log(f"{self.name}: 통행료 {self.toll_level.level}단계 ({old_toll:,} → {self.toll:,}원)")
         else:
-            game.log(f"{self.name}: 통행료 최대 {self.toll:,}원! 이제 인수할 수 없어요")
+            self._start_flash("MAX!")
+            game.log(f"{self.name}: 통행료 MAX {self.toll:,}원! 이제 인수할 수 없어요")
 
     # ----- 인수 -----
     def can_be_acquired(self):
@@ -211,7 +213,7 @@ class PropertyTile(Tile):
 
         name_size = 18 if len(self.name) <= 4 else 16
         draw_text(surface, self.name, get_font(config.FONT_BODY, name_size), config.INK,
-                  (r.centerx, r.y + 46))
+                  (r.centerx, r.y + 37 if self.owner else r.y + 43))
         if self.owner:
             pygame.draw.rect(surface, self.owner.color, r, 3, border_radius=config.TILE_RADIUS)   # 주인 색 테두리
             self._draw_flag(surface, r)

@@ -217,6 +217,7 @@ class RollGauge:
         self._held_time = 0         # 누른 시간 (ms)
         self._marker = 0.0          # 빨간 표시 위치: 0.0(왼쪽 끝) ~ 1.0(오른쪽 끝)
         self._direction = 1         # 1이면 오른쪽으로, -1이면 왼쪽으로
+        self.enabled = False        # 버튼을 기다리는 사람 차례에만 RollState가 켠다
         self.button.reset()
 
     @property
@@ -229,6 +230,10 @@ class RollGauge:
 
     def handle_event(self, event):
         """굴리기가 정해지면 RollStrategy 객체를, 아니면 None을 돌려준다."""
+        if not self.enabled:                    # 내 차례가 아니면 버튼이 눌리지 않는다
+            self.button.reset()
+            self._holding = False
+            return None
         clicked = self.button.handle_event(event)
         if self.button.state == "active" and not self._holding:      # 막 누르기 시작
             self._holding = True
@@ -237,6 +242,7 @@ class RollGauge:
             self._direction = 1
         if event.type == pygame.MOUSEBUTTONUP and self._holding:      # 뗐을 때
             self._holding = False
+            self.button.text = "꾹 눌러서 굴리기"
             if clicked:
                 if self._is_long_press():
                     return GaugeRoll(self.zone)
@@ -249,6 +255,7 @@ class RollGauge:
         self._held_time += dt
         if not self._is_long_press():           # 짧은 클릭이면 게이지가 안 움직임
             return
+        self.button.text = "손을 떼면 굴려요!"
         self._marker += self._direction * dt / config.GAUGE_SWEEP_TIME
         if self._marker >= 1:                   # 오른쪽 끝 → 방향 바꾸기
             self._marker = 1
@@ -278,14 +285,12 @@ class RollGauge:
             marker = pygame.Rect(x - 3, r.y - 7, 6, r.height + 14)
             pygame.draw.rect(surface, config.WHITE, marker.inflate(4, 4), border_radius=4)
             pygame.draw.rect(surface, config.P1_RED, marker, border_radius=3)
-            if self._holding:                                # "확률 UP!" 말풍선
-                tag = pygame.Rect(0, 0, 72, 22)
-                tag.midbottom = (x, r.y - 9)
-                pygame.draw.rect(surface, config.P1_RED, tag, border_radius=11)
-                pygame.draw.rect(surface, config.INK, tag, width=2, border_radius=11)
-                draw_text(surface, "확률 UP!", get_font(config.FONT_BODY, 12), config.WHITE, tag.center)
-
         self.button.draw(surface)
+        if not self.enabled:                                 # 내 차례가 아니면 흐리게
+            draw_shade(surface, r.inflate(4, 4), config.DISABLED_SHADE, r.height // 2)
+            area = self.button.rect.inflate(6, 6)
+            area.height += config.BUTTON_SHADOW
+            draw_shade(surface, area, config.DISABLED_SHADE, self.button.radius)
 
 
 # ================================================================
@@ -307,22 +312,22 @@ class MessageLog:
             self.messages.pop(0)
 
     def draw(self, surface):
-        label_font = get_font(config.FONT_BODY, 11)
+        label_font = get_font(config.FONT_BODY, 12)
         new_font = get_font(config.FONT_BODY, 14)
-        old_font = get_font(config.FONT_BODY, 12)
+        old_font = get_font(config.FONT_BODY, 13)
         text_w = self.width - 28
         rows = []                                        # (글자, 폰트, 색, 줄 높이)
         for msg in self.messages[:-1]:                   # 지난 기록: 한 줄, 흐린 글자
-            rows.append((fit_text(msg, old_font, text_w), old_font, config.LOG_OLD_TEXT, 18))
-        if self.messages:                                # 최신 기록: 두 줄까지, 흰 글자
-            for line in wrap_text(self.messages[-1], new_font, text_w, 2):
+            rows.append((fit_text(msg, old_font, text_w), old_font, config.LOG_OLD_TEXT, 19))
+        if self.messages:                                # 최신 기록: 세 줄까지, 흰 글자
+            for line in wrap_text(self.messages[-1], new_font, text_w, 3):
                 rows.append((line, new_font, config.WHITE, 21))
 
         height = max(self.min_height, 30 + sum(row[3] for row in rows) + 8)
         rect = pygame.Rect(self.left, self.bottom - height, self.width, height)
         pygame.draw.rect(surface, config.LOG_BG, rect, border_radius=14)
         pygame.draw.rect(surface, config.LOG_BORDER, rect, width=1, border_radius=14)
-        draw_text(surface, "진행 기록", label_font, config.LOG_LABEL, (rect.x + 14, rect.y + 15), align="left")
+        draw_text(surface, "진행 기록", label_font, config.LOG_LABEL, (rect.x + 14, rect.y + 16), align="left")
         y = rect.y + 28
         for text, font, color, line_h in rows:
             draw_text(surface, text, font, color, (rect.x + 14, y + line_h // 2), align="left")
@@ -379,7 +384,7 @@ class PlayerInfo:
                   (r.x + 40, coin[1]), align="left")
 
         # 땅 수, 통행료 오른 땅 수
-        font = get_font(config.FONT_BODY, 12)
+        font = get_font(config.FONT_BODY, 13)
         box_w = (r.width - 30) // 2
         land = pygame.Rect(r.x + 12, r.y + 93, box_w, 24)
         raised = pygame.Rect(land.right + 6, land.y, box_w, 24)
@@ -390,7 +395,7 @@ class PlayerInfo:
 
         # 총자산 · 순위
         draw_text(surface, f"총자산 {p.total_assets():,}원 · {self.rank}위",
-                  get_font(config.FONT_BODY, 11), config.SUB_TEXT, (r.centerx, r.y + 134))
+                  get_font(config.FONT_BODY, 12), config.SUB_TEXT, (r.centerx, r.y + 134))
 
         if self.is_turn:                                         # "내 차례!" 표
             tag = pygame.Rect(0, 0, 92, 24)

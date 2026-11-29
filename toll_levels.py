@@ -22,9 +22,24 @@ class TollLevel:
         return True
 
     def draw(self, surface, rect, toll):
-        """이름 아래에 지금 통행료 금액. (칸 아래쪽은 말, 오른쪽 아래는 주인 깃발 자리)"""
-        draw_text(surface, f"통행료 {toll:,}", get_font(config.FONT_BODY, 11), config.SUB_TEXT,
-                  (rect.centerx, rect.y + 66))
+        """이름 아래에 지금 통행료 금액 + 단계 점. (칸 아래쪽은 말, 오른쪽 아래는 주인 깃발 자리)"""
+        draw_text(surface, f"통행료 {toll:,}", get_font(config.FONT_BODY, 13), config.INK,
+                  (rect.centerx, rect.y + 55))
+        self.draw_mark(surface, rect.centerx, rect.y + 69)
+
+    def draw_mark(self, surface, cx, cy):
+        """단계 점: 오른 단계만큼 채운다. 예) 2단계 ●●○
+        점 개수 = 기본과 최대를 뺀 단계 수 (TOLL_STEPS 5개 → 점 3개). 다 차면 다음은 MAX"""
+        count = len(config.TOLL_STEPS) - 2
+        gap = 10
+        left = cx - gap * (count - 1) / 2
+        for i in range(count):
+            center = (left + gap * i, cy)
+            if i < self.level:
+                pygame.draw.circle(surface, config.GOLD, center, 4)
+            else:
+                pygame.draw.circle(surface, config.TILE_BG, center, 4)
+            pygame.draw.circle(surface, config.INK, center, 4, 1)
 
     def __repr__(self):
         return f"<{type(self).__name__} {self.level}단계 x{self.toll_rate}>"
@@ -39,6 +54,14 @@ class MaxTollLevel(TollLevel):
     def draw(self, surface, rect, toll):
         pygame.draw.rect(surface, config.MAX_TOLL_GOLD, rect.inflate(-8, -8), 3, border_radius=4)
         super().draw(surface, rect, toll)    # 금액 글자는 부모 것을 그대로 (5강 재사용)
+
+    def draw_mark(self, surface, cx, cy):
+        """최대 단계는 점 대신 골드 'MAX' 표 (오버라이딩)"""
+        tag = pygame.Rect(0, 0, 38, 14)
+        tag.center = (cx, cy + 2)
+        pygame.draw.rect(surface, config.GOLD, tag, border_radius=7)
+        pygame.draw.rect(surface, config.INK, tag, width=1, border_radius=7)
+        draw_text(surface, "MAX", get_font(config.FONT_BODY, 10), config.INK, tag.center)
 
 
 def make_toll_level(level):

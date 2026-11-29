@@ -27,6 +27,10 @@ class GameState(ABC):                  # 추상 클래스: 모든 상태의 공�
 
 
 class RollState(GameState):            # 주사위를 굴릴 차례
+    def __init__(self, game):
+        super().__init__(game)
+        self.timer = 0                   # 바로 굴리는 플레이어(AI)가 기다린 시간
+
     def handle_event(self, event):
         strategy = self.game.gauge.handle_event(event)   # 굴리기가 정해지면 객체, 아니면 None
         if strategy:
@@ -37,10 +41,15 @@ class RollState(GameState):            # 주사위를 굴릴 차례
         if self.game.card_popup.active:  # 황금열쇠 그림을 보는 동안은 AI도 굴리지 않음
             return
         choice = self.game.current_player.choose_roll()  # AI면 0/1/2, 사람이면 WAIT
-        if choice is not WAIT:
+        if choice is WAIT:
+            self.game.gauge.enabled = True               # 버튼을 기다리는 사람 차례에만 버튼을 켠다
+            return
+        self.timer += dt                                 # 바로 답하는 플레이어도 잠깐 기다린다 (누구 차례인지 보이게)
+        if self.timer >= config.QUICK_ROLL_DELAY:
             self.start_roll(GaugeRoll(choice))
 
     def start_roll(self, strategy):
+        self.game.gauge.enabled = False  # 구르는 동안·다음 사람이 정해질 때까지 버튼을 끈다
         self.game.dice.roll(strategy)    # RandomRoll이든 GaugeRoll이든 똑같이 (다형성)
         self.game.change_state(MovingState(self.game))
 
@@ -73,18 +82,22 @@ class MovingState(GameState):          # 주사위가 구르고 말이 한 칸�
             return
 
         # 2단계: STEP_TIME이 지날 때마다 한 칸씩
-        self.timer += dt
-        if self.timer < config.STEP_TIME:
+        if self.steps_left > 0:
+            self.timer += dt
+            if self.timer < config.STEP_TIME:
+                return
+            self.timer = 0
+            self.game.move_player(p, 1)    # 한 칸 + 정문을 지나면 월급 (카드 이동과 같은 메서드)
+            self.steps_left -= 1
+            if self.steps_left == 0:       # 다 왔으면 칸 도착 처리
+                self.game.board.get_tile(p.position).on_land(p, self.game)   # 칸 종류마다 다른 일 (다형성)
             return
-        self.timer = 0
-        self.game.move_player(p, 1)    # 한 칸 + 정문을 지나면 월급 (카드 이동과 같은 메서드)
-        self.steps_left -= 1
 
-        # 3단계: 다 왔으면 칸 도착 처리
-        if self.steps_left == 0:
-            self.game.board.get_tile(p.position).on_land(p, self.game)   # 칸 종류마다 다른 일 (다형성)
-            if self.game.state is self:    # 칸이 다른 상태(BuyState 등)로 바꾸지 않았으면
-                self.game.end_turn()
+        # 3단계: 칸이 다른 상태(BuyState 등)로 바꾸지 않았으면, 잠깐 멈췄다가 턴 넘기기
+        #        (통행료·학사경고처럼 무슨 일이 있었는지 볼 시간)
+        self.timer += dt
+        if self.timer >= config.LAND_PAUSE:
+            self.game.end_turn()
 
     def draw(self, surface):
         pass                             # 주사위·게이지는 Game.draw가 그림
@@ -110,6 +123,8 @@ class PopupState(GameState):
         button_y = self.box.bottom - 46
         self.yes_button = Button((cx - 85, button_y), size, yes_text, font_size=21, radius=config.PANEL_BUTTON_RADIUS)        # B의 Button 재사용 (9강)
         self.no_button = LightButton((cx + 85, button_y), size, no_text, font_size=21, radius=config.PANEL_BUTTON_RADIUS)
+        self.answer = WAIT               # 바로 답한 플레이어(AI)의 답. 잠깐 보여 준 뒤 끝낸다
+        self.timer = 0
 
     # ----- 자식마다 다른 부분 (6강 추상 메서드) -----
     @abstractmethod
@@ -126,11 +141,19 @@ class PopupState(GameState):
 
     # ----- 모든 팝업이 그대로 물려받는 부분 -----
     def update(self, dt):
-        answer = self.decide()           # AI는 바로 True/False, 사람은 WAIT (다형성)
-        if answer is not WAIT:
-            self.finish(answer)
+        if self.answer is WAIT:
+            self.answer = self.decide()  # AI는 바로 True/False, 사람은 WAIT (다형성)
+            if self.answer is WAIT:
+                return                   # 사람: 버튼을 기다린다
+            chosen = self.yes_button if self.answer else self.no_button
+            chosen.state = "hover"       # 고른 버튼을 밝게 해서 무엇을 골랐는지 보여 준다
+        self.timer += dt
+        if self.timer >= config.QUICK_ANSWER_SHOW:
+            self.finish(self.answer)
 
     def handle_event(self, event):
+        if self.answer is not WAIT:      # 이미 답이 정해졌으면 클릭은 받지 않는다
+            return
         if self.yes_button.handle_event(event):
             self.finish(True)
         elif self.no_button.handle_event(event):
@@ -147,6 +170,8 @@ class PopupState(GameState):
         # 누구의 선택인지 (친구 대결에서 헷갈리지 않게): 플레이어 색 점 + 이름
         small = get_font(config.FONT_BODY, 14)
         who = f"{self.player.name} · 가진 돈 {self.player.money:,}원"
+        if self.answer is not WAIT:
+            who += f"  →  {self.yes_button.text if self.answer else self.no_button.text}"
         pygame.draw.circle(surface, self.player.color, (box.x + 28, box.y + 30), 7)
         draw_text(surface, who, small, config.SUB_TEXT, (box.x + 42, box.y + 30), align="left")
         draw_divider(surface, box.x + 20, box.right - 20, box.y + 52)
