@@ -38,10 +38,11 @@ from ui import draw_shade, get_font
 class ChanceCard(ABC):
     """황금열쇠 카드의 공통 틀. execute()만 카드마다 다르게 만든다 (커맨드 패턴)."""
 
-    def __init__(self, title, description, image_file):
+    def __init__(self, title, description, image_file, sound=None):   # ① sound=None 추가
         self.title = title
         self.description = description
         self.image_file = image_file
+        self.sound = sound            # ② 이 카드가 뜰 때 낼 소리 이름. 없으면 None
 
     @property
     def image_path(self):
@@ -52,8 +53,9 @@ class ChanceCard(ABC):
         """카드 효과를 player에게 적용한다."""
 
     def log_effect(self, player, game):
-        """모든 카드가 같은 모양으로 기록을 남긴다. 자식은 물려받아 부르기만 한다 (5강 재사용)."""
+        """모든 카드가 같은 모양으로 기록을 남기고 소리를 낸다. 자식은 물려받아 부르기만 한다 (5강 재사용)."""
         game.log(f"[황금열쇠] {player.name}: {self.title} - {self.description}")
+        game.sound.play_voice(self.sound or "card")     # ③ 자기 소리가 없으면 공통 "그 외" 소리 (한 번만)
 
     def __repr__(self):
         return f"<{type(self).__name__} {self.title}>"
@@ -65,8 +67,8 @@ class MoneyCard(ChanceCard):
     description에 {amount}를 넣어 두면 실제 금액으로 바뀐다.
     """
 
-    def __init__(self, title, amount, description, image_file):
-        super().__init__(title, description.format(amount=abs(amount)), image_file)
+    def __init__(self, title, amount, description, image_file, sound=None):   # ① sound=None 추가
+        super().__init__(title, description.format(amount=abs(amount)), image_file, sound)   # ② sound 넘기기
         self.amount = amount
 
     def execute(self, player, game):
@@ -82,8 +84,8 @@ class MoveCard(ChanceCard):
     셔틀버스(정문, 월급 받음)와 지각 3회(학사경고, 월급 없음)는 어느 칸인지·월급 여부만 다르다.
     → 데이터만 다르므로 클래스 하나 + 객체 둘 (지침서 "데이터만 다르면 객체")"""
 
-    def __init__(self, title, description, image_file, target_class, salary):
-        super().__init__(title, description, image_file)   # 제목·설명·그림은 부모 것 그대로
+    def __init__(self, title, description, image_file, target_class, salary, sound=None):
+        super().__init__(title, description, image_file, sound)   # 제목·설명·그림·소리는 부모 것 그대로
         self.target_class = target_class   # 갈 칸의 종류 (StartTile, IslandTile …)
         self.salary = salary               # True면 정문을 지날 때 월급
 
@@ -101,21 +103,21 @@ def create_golden_keys():
         MoneyCard("등록금 납부", -amount["tuition"],
                   "등록금 {amount}원을 지불하세요.", "01_tuition_payment.png"),
         MoneyCard("F학점", -amount["f_grade"],
-                  "멘탈치료비 {amount}원을 지불하세요.", "02_f_grade_mental_care.png"),
+                  "멘탈치료비 {amount}원을 지불하세요.", "02_f_grade_mental_care.png", sound="sfx_card_02"),
         MoneyCard("코스피 급락", -amount["kospi"],
                   "{amount}원을 지불하세요.", "03_kospi_crash.png"),
         MoneyCard("과음의 대가", -amount["hangover"],
                   "{amount}원을 지불하세요.", "04_hangover_consequences.png"),
         MoneyCard("과제폭탄", -amount["assignment"],
-                  "밤샘 비용 {amount}원을 지불하세요.", "05_assignment_bomb.png"),
+                  "밤샘 비용 {amount}원을 지불하세요.", "05_assignment_bomb.png", sound="sfx_card_05"),
         MoneyCard("과회비 징수", -amount["dept_fee"],
-                  "{amount}원을 지불하세요.", "06_department_fee.png"),
+                  "{amount}원을 지불하세요.", "06_department_fee.png", sound="sfx_card_06"),
         MoveCard("셔틀버스",
-                 "정문으로 이동합니다.", "07_shuttle_to_main_gate.png", StartTile, True),
+                 "정문으로 이동합니다.", "07_shuttle_to_main_gate.png", StartTile, True, sound="sfx_card_07"),
         MoneyCard("왕산체전 우승", amount["sports_win"],
                   "상금 {amount}원을 받습니다.", "08_wangsan_sports_champion.png"),
         MoneyCard("장학금", amount["scholarship"],
-                  "장학금 {amount}원을 받습니다.", "09_scholarship.png"),
+                  "장학금 {amount}원을 받습니다.", "09_scholarship.png", sound="sfx_card_09"),
         MoveCard("지각 3회",
                  "학사경고 칸으로 이동합니다.", "10_late_three_times.png", IslandTile, False),
     ]

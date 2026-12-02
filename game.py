@@ -43,6 +43,7 @@ class Game:
     def start(self, players):
         """새 판을 시작한다: 판·카드·패널·턴을 새로 만든다 (다시 하기, 나중엔 상대 고르기에서도 부름)."""
         self.players = players
+        self.sound.stop_voices()                               # 지난 판에서 남은 소리 정리
         self.board = Board()                                   # A
         self.deck = CardDeck()                                 # A
         self.card_popup = CardPopup(self.board)                # A: 황금열쇠 그림
@@ -61,6 +62,7 @@ class Game:
     def go_title(self):
         """판을 치우고 메인으로. players를 비우면 draw가 판·패널·카드 그림을 더 그리지 않는다."""
         self.players = []
+        self.sound.stop_voices()                               # 게임 소리가 메인 화면까지 따라오지 않게
         self.change_state(TitleState(self))
 
     # ---------- 다른 객체가 부르는 메서드 ----------
