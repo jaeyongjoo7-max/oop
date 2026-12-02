@@ -153,12 +153,17 @@ DECO_DICE_IMAGE = "assets/images/ui/deco_dice.png"
 
 # 소리
 SOUND_DIR = "assets/sounds"
+SOUND_NAMES = [                     # 미리 불러올 소리 (이름 = 파일 이름, 뒤에 .ogg). 주사위 소리는 sound.py가 따로 부름
+    "card",
+    "sfx_card_02", "sfx_card_05", "sfx_card_06", "sfx_card_07", "sfx_card_09",
+]
 BGM_TITLE = "assets/sounds/bgm_title.ogg"      # 메인·게임 준비·게임 방법
 BGM_GAME = "assets/sounds/bgm_game.ogg"        # 판 위
 BGM_VOLUME = 0.5
 SFX_VOLUME = 1.0
 DICE_VOICE_DELAY = 400         # 주사위가 멈춘 뒤 숫자를 말하기까지 쉬는 시간 (ms)
 DOUBLE_VOICE_GAP = 100         # 숫자를 말한 뒤 "더블!"까지 쉬는 시간 (ms)
+VOICE_FADE = 200               # 새 주사위 결과가 나오면 남은 카드 소리를 줄이며 끄는 시간 (ms, DICE_VOICE_DELAY보다 짧게)
 
 LOGO_POS = (375, 62)           # 메인 로고 왼쪽 위
 DECO_PAWNS_POS = (37, 586)     # 좌하단 빨강·파랑 말
